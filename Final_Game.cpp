@@ -94,13 +94,13 @@ private:
     string fruit;
     int score;
     static int highScore;
-    int speed; // in milliseconds
+    int speed; 
 
 public:
     Game() {
         srand(time(0));
         score = 0;
-        speed = 350; // start slow
+        speed = 350; 
         spawnFood();
     }
 
@@ -219,7 +219,6 @@ public:
             if (score > highScore) highScore = score;
             spawnFood();
 
-            // Increase speed dynamically based on score
             speed = max(350 - score * 10, 50);
         }
 
@@ -247,7 +246,7 @@ public:
     void restart() {
         snake = Snake();
         score = 0;
-        speed = 350; // reset to initial speed
+        speed = 350;
         spawnFood();
     }
 
@@ -280,7 +279,6 @@ public:
     }
 };
 
-// Initialize static member
 int Game::highScore = 0;
 
 // ================= Main =================
@@ -297,4 +295,5 @@ int main() {
     Game game;
     game.run();
     return 0;
+
 }
