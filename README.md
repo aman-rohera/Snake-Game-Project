@@ -92,13 +92,6 @@ Controls: W↑ S↓ A← D→ | P = Pause | R = Restart | Ctrl+C = Exit
 
 ---
 
-### 📸 Screens Included
-
-* 🧭 Intro screen with colorful instructions
-* ⏱️ 3-2-1 Countdown animation before start
-* 💀 Game Over screen with restart/quit options
-
----
 
 ### 🧑‍💻 Author
 
