@@ -19,7 +19,7 @@
 
 using namespace std;
 
-// 🎨 COLORS
+// COLORS
 const string RESET   = "\033[0m";
 const string RED     = "\033[31m";
 const string GREEN   = "\033[32m";
@@ -31,21 +31,21 @@ const string WHITE   = "\033[37m";
 const string GRAY    = "\033[90m";
 const string BOLD    = "\033[1m";
 
-// 🧱 SYMBOLS
+// SYMBOLS
 string HEAD = "🐍";
 string BODY = "🟢";
 vector<string> FRUITS = {"🍎","🍌","🍉","🍇","🍓","🍒","🍑","🍊","🍍","🍐","🍈","🍋"};
 string WALL = "⬛";
 string OBSTACLE = "⬜";
 
-// 📏 BOARD SETTINGS
+// BOARD SETTINGS
 const int ROWS = 20;
 const int COLS = 20;
 
-// 🧭 DIRECTIONS
+// DIRECTIONS
 enum Direction { UP, DOWN, LEFT, RIGHT };
 
-// 🐍 Snake Class
+// Snake Class
 class Snake {
 private:
     deque<pair<int,int>> body;
@@ -146,7 +146,7 @@ public:
     }
 #endif
 
-    // 🍎 Food & Obstacles
+    // Food & Obstacles
     void spawnFood() {
         bool invalid;
         do {
@@ -181,7 +181,7 @@ public:
         return false;
     }
 
-    // 🖥️ Cursor
+    // Cursor
     void resetCursor() {
 #ifdef _WIN32
         COORD coord = {0,0};
@@ -199,7 +199,7 @@ public:
 #endif
     }
 
-    // 🎨 Print board (clean bottom)
+    // Print board (clean bottom)
     void printBoard() {
         resetCursor();
 
@@ -236,7 +236,7 @@ public:
             cout << '\n';
         }
 
-        // ✅ Draw one clean bottom border
+        // Draw one clean bottom border
         for (int i = 0; i < COLS; ++i)
             cout << BLUE << WALL << RESET;
         cout << '\n';
@@ -249,7 +249,7 @@ public:
         cout.flush();
     }
 
-    // 🎮 Input
+    // Input
     void processInput() {
 #ifdef _WIN32
         if (_kbhit()) {
@@ -276,7 +276,7 @@ public:
 #endif
     }
 
-    // 🔁 Update logic
+    // Update logic
     void update() {
         if (paused) return;
 
@@ -296,7 +296,7 @@ public:
             gameOver();
     }
 
-    // 💀 Game Over — Fixed (No Ctrl+C Needed)
+    // Game Over — Fixed (No Ctrl+C Needed)
     void gameOver() {
 #ifdef _WIN32
         // Re-enable cursor visibility for input prompt
@@ -347,7 +347,7 @@ public:
         clearScreen();
     }
 
-    // 🎬 Countdown before game start
+    //Countdown before game start
     void countdown() {
         vector<string> nums = {"3", "2", "1", "GO!"};
         vector<string> colors = {RED, YELLOW, GREEN, CYAN};
@@ -363,7 +363,7 @@ public:
         clearScreen();
     }
 
-    // 🌈 Intro screen
+    // Intro screen
     void showIntro() {
         clearScreen();
         cout << BOLD << CYAN << "==============================================\n";
@@ -391,7 +391,7 @@ public:
         countdown();
     }
 
-    // 🚀 Run loop
+    // Run loop
     void run() {
 #ifdef _WIN32
         system("chcp 65001 >nul");
@@ -421,7 +421,7 @@ public:
 
 int Game::highScore = 0;
 
-// 🧩 MAIN
+//MAIN
 int main() {
 #ifdef _WIN32
     system("chcp 65001 >nul");
@@ -435,3 +435,4 @@ int main() {
     Game game;
     game.run();
 }
+
