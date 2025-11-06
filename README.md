@@ -131,7 +131,7 @@ Controls: W ↑ | S ↓ | A ← | D → | Ctrl+C to exit
 
 ## 🧑‍💻 Author
 
-**Your Name**
+**Aman Rohera**
 🎓 College Project Submission
 💬 Developed using C++ and Standard Library (No external dependencies)
 
