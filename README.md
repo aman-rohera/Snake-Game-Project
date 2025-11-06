@@ -1,14 +1,3 @@
-Perfect 🐍 — here’s a **beautifully formatted `README.md`** for your Snake Game project.
-It includes:
-✅ Title & short description
-✅ Features list
-✅ Installation + run instructions (Windows & Linux)
-✅ Controls
-✅ Preview (emoji-based demo)
-✅ Credits
-
----
-
 ## 🐍 Snake Game — Console Edition (C++)
 
 A **colorful emoji-based Snake Game** built in pure **C++**, playable right inside your terminal or command prompt.
@@ -117,6 +106,3 @@ Controls: W↑ S↓ A← D→ | P = Pause | R = Restart | Ctrl+C = Exit
 🎮 A colorful console remake of the classic Snake — written in modern C++ with ❤️
 
 ---
-
-Would you like me to make a **GitHub-ready version** of this README (with emojis, centered title, and badges like “Made with C++ 💻”)?
-It’ll look perfect for uploading your project.
