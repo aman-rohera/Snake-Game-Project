@@ -60,6 +60,13 @@ public:
         dir = RIGHT;
     }
 
+    Snake(int startRow, int startCol, Direction initDir) {
+        body.push_back({startRow, startCol});
+        body.push_back({startRow, startCol - 1});
+        body.push_back({startRow, startCol - 2});
+        dir = initDir;
+    }
+
     pair<int,int> getHead() const { return body.front(); }
 
     void setDirection(Direction newDir) {
@@ -102,18 +109,21 @@ public:
 class Game {
 private:
     Snake snake;
+    Snake snake2;
     pair<int,int> food;
     string fruit;
     vector<pair<int,int>> obstacles;
     int score;
+    int score2;
     static int highScore;
     int speed;
     bool paused;
 
 public:
-    Game() {
+    Game() : snake2(ROWS/2 + 4, COLS/2, RIGHT) {
         srand(static_cast<unsigned>(time(0)));
         score = 0;
+        score2 = 0;
         speed = 350;
         paused = false;
         spawnObstacles(8);
@@ -153,6 +163,7 @@ public:
             invalid = false;
             food = {rand() % (ROWS - 2) + 1, rand() % (COLS - 2) + 1};
             if (snake.isOnSnake(food)) invalid = true;
+            if (snake2.isOnSnake(food)) invalid = true;
             for (auto &obs : obstacles)
                 if (obs == food) invalid = true;
         } while(invalid);
@@ -168,6 +179,7 @@ public:
                 bad = false;
                 pos = {rand() % (ROWS - 2) + 1, rand() % (COLS - 2) + 1};
                 if (snake.isOnSnake(pos)) bad = true;
+                if (snake2.isOnSnake(pos)) bad = true;
                 if (pos == food) bad = true;
                 for (auto &o : obstacles) if (o == pos) bad = true;
             } while (bad);
@@ -214,12 +226,24 @@ public:
                 if (make_pair(r,c) == snake.getHead()) {
                     cout << YELLOW << HEAD << RESET;
                     printed = true;
+                } else if (make_pair(r,c) == snake2.getHead()) {
+                    cout << MAGENTA << HEAD << RESET;
+                    printed = true;
                 } else {
                     for (auto it = ++snake.getBody().begin(); it != snake.getBody().end(); ++it) {
                         if (*it == make_pair(r,c)) {
                             cout << GREEN << BODY << RESET;
                             printed = true;
                             break;
+                        }
+                    }
+                    if (!printed) {
+                        for (auto it = ++snake2.getBody().begin(); it != snake2.getBody().end(); ++it) {
+                            if (*it == make_pair(r,c)) {
+                                cout << CYAN << BODY << RESET;
+                                printed = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -241,8 +265,8 @@ public:
             cout << BLUE << WALL << RESET;
         cout << '\n';
 
-        cout << "\n" << YELLOW << "Score: " << score << " | High Score: " << highScore << RESET << "\n";
-        cout << CYAN << "Controls: W↑ S↓ A← D→ | P = Pause | R = Restart | Ctrl+C = Exit\n" << RESET;
+        cout << "\n" << YELLOW << "P1: " << score << RESET << "  " << MAGENTA << "P2: " << score2 << RESET << "  " << CYAN << "High Score: " << highScore << RESET << "\n";
+        cout << CYAN << "Controls: P1 = WASD | P2 = Arrow Keys | P = Pause | R = Restart | Ctrl+C = Exit\n" << RESET;
         if (paused)
             cout << MAGENTA << "\n⏸️  Game Paused — Press P to Resume\n" << RESET;
 
@@ -257,10 +281,10 @@ public:
             if (key == 224) {
                 int arrow = _getch();
                 switch (arrow) {
-                    case 72: snake.setDirection(UP); break;
-                    case 80: snake.setDirection(DOWN); break;
-                    case 75: snake.setDirection(LEFT); break;
-                    case 77: snake.setDirection(RIGHT); break;
+                    case 72: snake2.setDirection(UP); break;
+                    case 80: snake2.setDirection(DOWN); break;
+                    case 75: snake2.setDirection(LEFT); break;
+                    case 77: snake2.setDirection(RIGHT); break;
                 }
             } else {
                 switch (key) {
@@ -281,7 +305,9 @@ public:
         if (paused) return;
 
         bool grow = (snake.getHead() == food);
+        bool grow2 = (snake2.getHead() == food);
         snake.move(grow);
+        snake2.move(grow2);
 
         if (grow) {
             score++;
@@ -291,13 +317,21 @@ public:
                 spawnObstacles(obstacles.size() + 2);
             speed = max(350 - score * 10, 60);
         }
+        if (grow2) {
+            score2++;
+            if (score2 > highScore) highScore = score2;
+            if (!grow) spawnFood();
+            speed = max(350 - (score + score2) * 10, 60);
+        }
 
-        if (snake.isCollision() || isObstacle(snake.getHead()))
-            gameOver();
+        bool lost1 = snake.isCollision() || isObstacle(snake.getHead()) || snake2.isOnSnake(snake.getHead());
+        bool lost2 = snake2.isCollision() || isObstacle(snake2.getHead()) || snake.isOnSnake(snake2.getHead());
+        if (lost1 || lost2)
+            gameOver(lost1, lost2);
     }
 
     // Game Over — Fixed (No Ctrl+C Needed)
-    void gameOver() {
+    void gameOver(bool p1Lost, bool p2Lost) {
 #ifdef _WIN32
         // Re-enable cursor visibility for input prompt
         HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -318,7 +352,10 @@ public:
 #endif
 
         cout << RED << BOLD << "💀 GAME OVER!\n" << RESET;
-        cout << YELLOW << "Your score: " << score << RESET << '\n';
+        if (p1Lost && p2Lost) cout << MAGENTA << "Both snakes crashed!\n" << RESET;
+        else if (p1Lost) cout << MAGENTA << "Player 1 lost!\n" << RESET;
+        else cout << MAGENTA << "Player 2 lost!\n" << RESET;
+        cout << YELLOW << "P1 score: " << score << RESET << "  " << MAGENTA << "P2 score: " << score2 << RESET << '\n';
         cout << CYAN << "🏆 High Score: " << highScore << RESET << "\n\n";
         cout << WHITE << "Press R to Restart or Q to Quit.\n" << RESET;
         cout.flush();
@@ -339,7 +376,9 @@ public:
 
     void restart() {
         snake = Snake();
+        snake2 = Snake(ROWS/2 + 4, COLS/2, RIGHT);
         score = 0;
+        score2 = 0;
         speed = 350;
         paused = false;
         spawnObstacles(8);
@@ -435,4 +474,3 @@ int main() {
     Game game;
     game.run();
 }
-
