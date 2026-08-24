@@ -106,13 +106,10 @@ public:
 };
 
 // 🎮 Game Class
-// Refactor (Commit 3): snake count now lives in exactly one place — snakes.size().
-// Adding or removing a snake requires changing only the initializer list below.
 class Game {
 private:
     // Single source of truth for how many snakes there are.
-    // Previously: Snake snake; — any new snake required edits in 8+ locations.
-    // Now: add one entry here and every loop below picks it up automatically.
+    // Feature (Commit 4): add Snake(ROWS/2+4, COLS/2, RIGHT) to get two-player mode.
     vector<Snake> snakes;
     vector<int> scores;
 
@@ -131,7 +128,7 @@ public:
     Game() {
         srand(static_cast<unsigned>(time(0)));
         // --- Only this initialiser determines how many snakes there are. ---
-        snakes = { Snake() };
+        snakes = { Snake(), Snake(ROWS/2 + 4, COLS/2, RIGHT) };
         scores.assign(snakes.size(), 0);
         // -------------------------------------------------------------------
         speed = 350;
@@ -172,7 +169,6 @@ public:
         do {
             invalid = false;
             food = {rand() % (ROWS - 2) + 1, rand() % (COLS - 2) + 1};
-            // Iterate over all snakes — no hardcoded count
             for (const auto& s : snakes)
                 if (s.isOnSnake(food)) invalid = true;
             for (auto &obs : obstacles)
@@ -189,7 +185,6 @@ public:
             do {
                 bad = false;
                 pos = {rand() % (ROWS - 2) + 1, rand() % (COLS - 2) + 1};
-                // Iterate over all snakes — no hardcoded count
                 for (const auto& s : snakes)
                     if (s.isOnSnake(pos)) bad = true;
                 if (pos == food) bad = true;
@@ -227,7 +222,7 @@ public:
     void printBoard() {
         resetCursor();
 
-        for (int r = 0; r < ROWS - 1; ++r) {  // skip last row
+        for (int r = 0; r < ROWS - 1; ++r) {
             for (int c = 0; c < COLS; ++c) {
                 if (r == 0 || c == 0 || c == COLS - 1) {
                     cout << BLUE << WALL << RESET;
@@ -235,7 +230,6 @@ public:
                 }
 
                 bool printed = false;
-                // Iterate over all snakes to render — no hardcoded count
                 for (size_t si = 0; si < snakes.size() && !printed; ++si) {
                     if (make_pair(r,c) == snakes[si].getHead()) {
                         cout << SNAKE_HEAD_COLORS[si] << HEAD << RESET;
@@ -263,17 +257,15 @@ public:
             cout << '\n';
         }
 
-        // Draw one clean bottom border
         for (int i = 0; i < COLS; ++i)
             cout << BLUE << WALL << RESET;
         cout << '\n';
 
-        // Print scores for all snakes — no hardcoded count
         cout << '\n';
         for (size_t si = 0; si < snakes.size(); ++si)
             cout << SNAKE_HEAD_COLORS[si] << "P" << (si+1) << ": " << scores[si] << RESET << "  ";
         cout << CYAN << "High Score: " << highScore << RESET << "\n";
-        cout << CYAN << "Controls: W↑ S↓ A← D→ | P = Pause | R = Restart | Ctrl+C = Exit\n" << RESET;
+        cout << CYAN << "Controls: P1 = WASD | P2 = Arrow Keys | P = Pause | R = Restart | Ctrl+C = Exit\n" << RESET;
         if (paused)
             cout << MAGENTA << "\n⏸️  Game Paused — Press P to Resume\n" << RESET;
 
@@ -286,12 +278,17 @@ public:
         if (_kbhit()) {
             int key = _getch();
             if (key == 224) {
-                // Arrow keys — for any future second snake
+                // Arrow keys — P2 (snakes[1])
                 int arrow = _getch();
-                (void)arrow; // unused until second snake is added
+                switch (arrow) {
+                    case 72: snakes[1].setDirection(UP); break;
+                    case 80: snakes[1].setDirection(DOWN); break;
+                    case 75: snakes[1].setDirection(LEFT); break;
+                    case 77: snakes[1].setDirection(RIGHT); break;
+                }
             } else {
                 switch (key) {
-                    // Snake 0 (P1) controls: WASD
+                    // P1 (snakes[0]) — WASD
                     case 'w': case 'W': snakes[0].setDirection(UP); break;
                     case 's': case 'S': snakes[0].setDirection(DOWN); break;
                     case 'a': case 'A': snakes[0].setDirection(LEFT); break;
@@ -308,9 +305,6 @@ public:
     void update() {
         if (paused) return;
 
-        int totalScore = 0;
-        for (int s : scores) totalScore += s;
-
         // Move all snakes and check food
         for (size_t si = 0; si < snakes.size(); ++si) {
             bool grow = (snakes[si].getHead() == food);
@@ -324,17 +318,15 @@ public:
             }
         }
 
-        // Recompute total after potential food eating
-        totalScore = 0;
+        int totalScore = 0;
         for (int s : scores) totalScore += s;
         speed = max(350 - totalScore * 10, 60);
 
-        // Check collisions for all snakes
+        // Collision detection for all snakes
         vector<bool> lost(snakes.size(), false);
         for (size_t si = 0; si < snakes.size(); ++si) {
             if (snakes[si].isCollision() || isObstacle(snakes[si].getHead()))
                 lost[si] = true;
-            // Check collision with other snakes
             for (size_t sj = 0; sj < snakes.size(); ++sj) {
                 if (si != sj && snakes[sj].isOnSnake(snakes[si].getHead()))
                     lost[si] = true;
@@ -355,7 +347,7 @@ public:
         info.bVisible = true;
         SetConsoleCursorInfo(hOut, &info);
 #else
-        cout << "\033[?25h"; // show cursor
+        cout << "\033[?25h";
 #endif
 
         clearScreen();
@@ -367,9 +359,15 @@ public:
 #endif
 
         cout << RED << BOLD << "💀 GAME OVER!\n" << RESET;
-        for (size_t si = 0; si < snakes.size(); ++si) {
-            if (lost[si])
-                cout << SNAKE_HEAD_COLORS[si] << "Player " << (si+1) << " lost!\n" << RESET;
+        // Report which players lost
+        int losers = 0;
+        for (bool l : lost) if (l) losers++;
+        if (losers == (int)snakes.size())
+            cout << MAGENTA << "Both snakes crashed!\n" << RESET;
+        else {
+            for (size_t si = 0; si < snakes.size(); ++si)
+                if (lost[si])
+                    cout << SNAKE_HEAD_COLORS[si] << "Player " << (si+1) << " lost!\n" << RESET;
         }
         for (size_t si = 0; si < snakes.size(); ++si)
             cout << SNAKE_HEAD_COLORS[si] << "P" << (si+1) << " score: " << scores[si] << RESET << "\n";
@@ -393,7 +391,7 @@ public:
 
     void restart() {
         // Only this initialiser determines how many snakes there are.
-        snakes = { Snake() };
+        snakes = { Snake(), Snake(ROWS/2 + 4, COLS/2, RIGHT) };
         scores.assign(snakes.size(), 0);
         speed = 350;
         paused = false;
@@ -433,10 +431,8 @@ public:
              << "obstacles" << WHITE << " (" << GRAY << OBSTACLE << WHITE
              << "), or yourself!\n\n";
         cout << GREEN << "🎮 Controls:\n" << RESET;
-        cout << CYAN << "  W / ↑  → Move Up\n";
-        cout << "  S / ↓  → Move Down\n";
-        cout << "  A / ←  → Move Left\n";
-        cout << "  D / →  → Move Right\n";
+        cout << CYAN << "  P1: W/S/A/D  →  Up / Down / Left / Right\n";
+        cout << "  P2: Arrow Keys →  Up / Down / Left / Right\n";
         cout << "  P      → Pause / Resume\n";
         cout << "  R      → Restart Game\n";
         cout << "  Ctrl+C → Quit Anytime\n\n" << RESET;
