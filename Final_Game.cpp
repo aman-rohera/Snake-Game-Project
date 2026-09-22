@@ -100,7 +100,7 @@ public:
 
 // 🎮 Game Class
 class Game {
-private:
+protected:
     Snake snake;
     pair<int,int> food;
     string fruit;
@@ -111,6 +111,9 @@ private:
     bool paused;
 
 public:
+    int getScore() const { return score; }
+    void setFood(pair<int,int> pos) { food = pos; }
+
     Game() {
         srand(static_cast<unsigned>(time(0)));
         score = 0;
@@ -147,7 +150,7 @@ public:
 #endif
 
     // Food & Obstacles
-    void spawnFood() {
+    virtual void spawnFood() {
         bool invalid;
         do {
             invalid = false;
